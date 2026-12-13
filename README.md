@@ -104,7 +104,8 @@ $posta = new PostaClient(
 | `campaigns` | CRUD, send, pause, resume, cancel, duplicate, messages, analytics |
 | `analytics` | emails, dashboard, providers, dashboardStats |
 | `forms` | CRUD, rotateKey, snippet, nonce, public submit |
-| `messages`, `messageFilters` | list, triage, reply, attachments; filter CRUD and dry-run |
+| `messages`, `messageFilters` | list, triage, reply, tags, priority, team, attachments; filter CRUD and dry-run |
+| `submissions` | a form's responses with typed `data`: list with answer filters, summary, CSV/JSON export |
 | `inbound` | list, get, retry, raw `.eml`, attachments |
 | `apiKeys` | create, list, get, revoke, delete |
 | `workspaces` | CRUD, members, invitations, settings, SSO, audit log, export/import, GDPR |
@@ -161,7 +162,11 @@ $posta->emails->send([
 ### Templates, versions, localizations
 
 ```php
-$tpl = $posta->templates->create(['name' => 'welcome', 'default_language' => 'en']);
+$tpl = $posta->templates->create([
+    'name'             => 'welcome', // what a send passes as 'template'
+    'display_name'     => 'Welcome',
+    'default_language' => 'en',
+]);
 $ver = $posta->templates->createVersion($tpl['id']);
 $posta->templates->createLocalization($tpl['id'], $ver['id'], [
     'language'         => 'en',
@@ -236,7 +241,8 @@ Event constants live on `Posta\WebhookEvent`: `EMAIL_SENT`, `EMAIL_FAILED`,
 
 ```php
 $form = $posta->forms->create([
-    'name'            => 'Contact',
+    'name'            => 'contact-form',
+    'display_name'    => 'Contact',
     'allowed_origins' => ['https://example.com'],
     'strict_origin'   => true,
     'notify_emails'   => ['team@example.com'],
@@ -247,6 +253,38 @@ echo $snippet['html'];
 
 $inbox = $posta->messages->list(['state' => 'new']);
 ```
+
+A form with questions validates submissions and stores typed answers in
+`data`, keyed by question key: numbers stay numbers, checkboxes booleans,
+multi-choice answers arrays.
+
+```php
+$survey = $posta->forms->create([
+    'display_name' => 'Customer survey', // name becomes customer-survey
+    'mode'         => 'collect',
+    'fields'       => [
+        ['key' => 'email', 'label' => 'Email', 'type' => 'email', 'required' => true, 'role' => 'sender_email', 'pii' => true],
+        ['key' => 'department', 'label' => 'Department', 'type' => 'select', 'options' => [['value' => 'sales'], ['value' => 'support']]],
+        ['key' => 'nps', 'label' => 'How likely are you to recommend us?', 'type' => 'scale', 'min' => 0, 'max' => 10],
+    ],
+]);
+
+// Promoters in sales, newest first.
+$page = $posta->submissions->list($survey['id'], [
+    'answers' => ['department' => 'sales', 'nps' => ['gte' => 9]],
+]);
+foreach ($page['data'] as $m) {
+    echo ($m['data']['nps'] ?? ''), ' ', implode(',', $m['tags'] ?? []), ' ', $m['priority'] ?? '', "\n";
+}
+
+$summary = $posta->submissions->summary($survey['id']);
+$csv = $posta->submissions->export($survey['id'], 'csv'); // ['data' => …, 'content_type' => …]
+```
+
+The `message.received` webhook carries the same `data`, plus `tags`,
+`priority`, `team_id` and `matched_rules` set by routing rules. A form with
+`redact_pii_in_webhooks` leaves personal-data answers out and lists their
+keys in `redacted_fields`.
 
 ## Errors
 

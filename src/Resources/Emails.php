@@ -36,7 +36,7 @@ class Emails
      *     subject: string,
      *     html?: string,
      *     text?: string,
-     *     attachments?: array<array{filename: string, content: string, content_type: string}>,
+     *     attachments?: array<array{filename: string, content: string, content_type: string, content_id?: string}>,
      *     headers?: array<string, string>,
      *     unsubscribe?: array{list_id?: int, url?: string, mailto?: string, one_click?: bool},
      *     send_at?: string

@@ -22,11 +22,41 @@ class Forms
     /**
      * Add a form and return it with its public key.
      *
+     * `name` is the form's identifier, like "contact-form": lowercase
+     * letters, digits and hyphens, at most 63 characters. `display_name` is
+     * its label. Pass either; the other is derived.
+     *
      * `allowed_origins` with `strict_origin` is the main defence against a
      * copied endpoint. `notify_mode` is "immediate", "hourly", "daily", or
      * "off".
      *
-     * @param array{name: string, slug?: string, description?: string, allowed_origins?: string[], strict_origin?: bool, require_nonce?: bool, redirect_url?: string, allow_attachments?: bool, notify_emails?: string[], notify_mode?: string, reply_from?: string, reply_from_name?: string} $request
+     * `mode` is "inbox" (conversations to answer, the default) or "collect"
+     * (responses read as a table; defaults to a daily digest). `fields` are
+     * the questions submissions are validated against and stored as typed
+     * `data`. Each is an array with `key`, `label` and `type` (text,
+     * textarea, email, phone, number, url, date, time, select, multiselect,
+     * checkbox, scale, rating, hidden, or "section" to start a new page),
+     * and optionally `required`, `role` (sender_email, sender_name,
+     * sender_phone, subject, body), `pii`, `min_len`, `max_len`, `min`,
+     * `max`, `pattern`, `options`, `display` (radio or dropdown for select;
+     * checkboxes or list for multiselect), `min_label`, `max_label`,
+     * `placeholder`, `help`, `archived`, and on a section `next` (a later
+     * section's key or "submit"). Each option is `{value, label?, goto?}`,
+     * where `goto` on a single-choice question names the section the answer
+     * leads to, or "submit". Keys are stable: once saved, a key can be
+     * archived but not renamed.
+     *
+     * A `pii` question is hidden in notification emails, never prefilled from
+     * links, encrypted at rest when the deployment has an encryption key, and
+     * left out of webhooks when `redact_pii_in_webhooks` is set.
+     * `unknown_fields` decides what happens to submitted keys the schema does
+     * not declare: "keep" (default), "drop", or "reject".
+     *
+     * The returned form also carries `schema_version`, which increments
+     * whenever `fields` changes, and `pii_encrypted`, set when personal-data
+     * answers are encrypted at rest and so cannot be filtered or searched.
+     *
+     * @param array{name?: string, display_name?: string, description?: string, mode?: string, fields?: array<int, array<string, mixed>>, unknown_fields?: string, redact_pii_in_webhooks?: bool, allowed_origins?: string[], strict_origin?: bool, require_nonce?: bool, redirect_url?: string, allow_attachments?: bool, notify_emails?: string[], notify_mode?: string, reply_from?: string, reply_from_name?: string} $request
      * @return array<string, mixed>
      * @throws PostaException
      */
@@ -60,6 +90,12 @@ class Forms
 
     /**
      * Change a form. `status` is "active", "paused", or "archived".
+     *
+     * `name` (the identifier) and `display_name` (the label) can both change.
+     *
+     * `fields` replaces the questions; saved keys cannot be removed, so
+     * archive them instead. `mode`, `unknown_fields` and
+     * `redact_pii_in_webhooks` are as for {@see create()}.
      *
      * @param array<string, mixed> $request
      * @return array<string, mixed>

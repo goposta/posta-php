@@ -19,8 +19,20 @@ class Messages
      *
      * `status` is the spam verdict (received, flagged, spam, rejected);
      * `state` is the triage state (new, open, replied, closed, spam).
+     * `tag` keeps messages carrying that tag, `priority` is low, normal,
+     * high, or urgent, `team_id` keeps messages routed to that team, and
+     * `mine` keeps messages assigned to the caller or routed to one of their
+     * teams.
      *
-     * @param array{page?: int, size?: int, form_id?: int, status?: string, state?: string, unread?: bool, q?: string, after?: string, before?: string} $options
+     * Each message carries, besides its text `fields`, the routing state set
+     * by routing rules or by hand: `tags`, `priority`, `team_id` and `team`
+     * (`{id, name}`), `assigned_to` (`{id, name}`), and `matched_rules` (rule
+     * UUIDs). A form with questions also stores typed answers in `data`,
+     * keyed by question key (numbers stay numbers, checkboxes booleans,
+     * multi-choice answers arrays), and the `schema_version` they were
+     * validated by.
+     *
+     * @param array{page?: int, size?: int, form_id?: int, status?: string, state?: string, unread?: bool, q?: string, after?: string, before?: string, tag?: string, priority?: string, team_id?: int, mine?: bool} $options
      * @return array<string, mixed>
      * @throws PostaException
      */
@@ -32,7 +44,8 @@ class Messages
     /**
      * Return one message with its fields, attachments, and reply thread.
      *
-     * Reading a message marks it read.
+     * Reading a message marks it read. A single read also lists the routing
+     * rules that matched it, by name, in `routed_by` (`[{uuid, name}]`).
      *
      * @return array<string, mixed>
      * @throws PostaException
@@ -117,6 +130,63 @@ class Messages
             Http::WS . '/messages/' . Http::seg($uuid) . '/assign',
             ['user_id' => $userId]
         );
+    }
+
+    /**
+     * Add and remove tags.
+     *
+     * Tags are lowercased; a tag in both lists is removed.
+     *
+     * @param string[] $add
+     * @param string[] $remove
+     * @return array<string, mixed>
+     * @throws PostaException
+     */
+    public function updateTags(string $uuid, array $add = [], array $remove = []): array
+    {
+        return $this->http->put(
+            Http::WS . '/messages/' . Http::seg($uuid) . '/tags',
+            ['add' => array_values($add), 'remove' => array_values($remove)]
+        );
+    }
+
+    /**
+     * Set the priority: "low", "normal", "high", or "urgent".
+     *
+     * @return array<string, mixed>
+     * @throws PostaException
+     */
+    public function setPriority(string $uuid, string $priority): array
+    {
+        return $this->http->put(
+            Http::WS . '/messages/' . Http::seg($uuid) . '/priority',
+            ['priority' => $priority]
+        );
+    }
+
+    /**
+     * Route a message to a team, or clear its team with null.
+     *
+     * @return array<string, mixed>
+     * @throws PostaException
+     */
+    public function setTeam(string $uuid, ?int $teamId): array
+    {
+        return $this->http->put(
+            Http::WS . '/messages/' . Http::seg($uuid) . '/team',
+            ['team_id' => $teamId]
+        );
+    }
+
+    /**
+     * Return the tags on recent messages, most used first.
+     *
+     * @return list<array{tag: string, count: int}>
+     * @throws PostaException
+     */
+    public function tags(): array
+    {
+        return $this->http->get(Http::WS . '/message-tags') ?? [];
     }
 
     /**

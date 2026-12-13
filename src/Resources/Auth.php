@@ -105,7 +105,8 @@ class Auth
     /**
      * Report which SSO provider, if any, an email domain is bound to.
      *
-     * Lets a login page send the user straight to it.
+     * Lets a login page send the user straight to it. The provider's `name`
+     * is what {@see authorizeUrl()} takes; `display_name` is its label.
      *
      * @return array<string, mixed>
      * @throws PostaException
@@ -118,6 +119,9 @@ class Auth
     /**
      * Return the SSO providers offered on the sign-in page.
      *
+     * Each carries `name`, the identifier {@see authorizeUrl()} takes, and
+     * `display_name`, the label for its button.
+     *
      * @return array<string, mixed>
      * @throws PostaException
      */
@@ -127,7 +131,8 @@ class Auth
     }
 
     /**
-     * Return the URL that begins an OAuth sign-in with $provider.
+     * Return the URL that begins an OAuth sign-in with $provider, the
+     * provider's `name`.
      *
      * Redirect the browser here; Posta handles the callback itself.
      */
