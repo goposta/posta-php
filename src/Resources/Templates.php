@@ -218,16 +218,24 @@ class Templates
         );
     }
 
+    /** Expected active hash of a template that has no active version. */
+    public const NO_ACTIVE_VERSION = 'none';
+
     /**
      * Make a version the one that sends.
+     *
+     * With $expectedActiveHash (an `active_content_hash`, or NO_ACTIVE_VERSION),
+     * Posta answers 409 instead when the active version has changed since; see
+     * PostaException::isConflict().
      *
      * @return array<string, mixed>
      * @throws PostaException
      */
-    public function activateVersion(int $templateId, int $versionId): array
+    public function activateVersion(int $templateId, int $versionId, ?string $expectedActiveHash = null): array
     {
         return $this->http->post(
             Http::WS . '/templates/' . Http::seg($templateId) . '/activate/' . Http::seg($versionId)
+            . Http::query(['expected_active_hash' => $expectedActiveHash])
         );
     }
 

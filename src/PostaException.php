@@ -68,6 +68,12 @@ class PostaException extends \RuntimeException
         return $this->getCode() === 403;
     }
 
+    /** True when the API answered 409, such as a guarded activation finding the active version changed. */
+    public function isConflict(): bool
+    {
+        return $this->getCode() === 409;
+    }
+
     /** True when the API answered 429: rate limited. */
     public function isRateLimited(): bool
     {

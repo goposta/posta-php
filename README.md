@@ -176,6 +176,26 @@ $posta->templates->createLocalization($tpl['id'], $ver['id'], [
 $posta->templates->activateVersion($tpl['id'], $ver['id']);
 ```
 
+When several processes deploy templates, activate only if nobody changed the
+template since you listed it. Posta answers 409 when the active version has
+moved on:
+
+```php
+// $item is the template's entry from $posta->templates->list().
+try {
+    $posta->templates->activateVersion(
+        $tpl['id'],
+        $ver['id'],
+        $item['active_content_hash'] ?? \Posta\Resources\Templates::NO_ACTIVE_VERSION,
+    );
+} catch (PostaException $e) {
+    if (!$e->isConflict()) {
+        throw $e;
+    }
+    // Another deploy got there first: delete $ver, list again and re-check.
+}
+```
+
 ### Campaigns
 
 ```php
