@@ -27,7 +27,15 @@ final class WebhookEvent
     public const CAMPAIGN_STARTED = 'campaign.started';
     /** A campaign finished sending. */
     public const CAMPAIGN_COMPLETED = 'campaign.completed';
-    /** A web form submission passed scanning. */
+    /**
+     * A web form submission passed scanning.
+     *
+     * For a form with questions the payload carries the typed answers in
+     * `data` and their `schema_version`, plus `tags`, `priority`, `team_id`,
+     * `assigned_to_id` and `matched_rules` set by routing rules. A form with
+     * `redact_pii_in_webhooks` leaves personal-data answers out and lists
+     * their keys in `redacted_fields`.
+     */
     public const MESSAGE_RECEIVED = 'message.received';
     /** A web form submission was quarantined or rejected. */
     public const MESSAGE_SPAM = 'message.spam';

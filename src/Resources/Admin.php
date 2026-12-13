@@ -567,7 +567,12 @@ class Admin
      * discovers the endpoints. Set `auth_url`, `token_url`, and
      * `userinfo_url` only for one that publishes no discovery document.
      *
-     * @param array{name: string, slug: string, type: string, client_id: string, client_secret: string, issuer?: string, auth_url?: string, token_url?: string, userinfo_url?: string, scopes?: string, allowed_domains?: string, auto_register?: bool, hidden?: bool} $request
+     * `name` is the provider's identifier, used in its sign-in URL
+     * (`/auth/oauth/{name}/authorize`): lowercase letters, digits and hyphens,
+     * at most 63 characters, fixed once created. `display_name` is shown on
+     * the sign-in button. Pass either; the other is derived.
+     *
+     * @param array{name?: string, display_name?: string, type: string, client_id: string, client_secret: string, issuer?: string, auth_url?: string, token_url?: string, userinfo_url?: string, scopes?: string, allowed_domains?: string, auto_register?: bool, hidden?: bool} $request
      * @return array<string, mixed>
      * @throws PostaException
      */
@@ -578,6 +583,10 @@ class Admin
 
     /**
      * Change an SSO provider. Omit `client_secret` to keep the stored one.
+     *
+     * Rename it with `display_name`. Its `name` is in its sign-in URL and
+     * cannot change: the server accepts `name` only when it is the current
+     * one.
      *
      * @param array<string, mixed> $request
      * @return array<string, mixed>

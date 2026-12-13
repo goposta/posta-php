@@ -21,6 +21,7 @@ use Posta\Resources\Messages;
 use Posta\Resources\SmtpCredentials;
 use Posta\Resources\SmtpServers;
 use Posta\Resources\Stylesheets;
+use Posta\Resources\Submissions;
 use Posta\Resources\SubscriberLists;
 use Posta\Resources\Subscribers;
 use Posta\Resources\Suppressions;
@@ -100,6 +101,8 @@ class PostaClient
     public Forms $forms;
     /** Reads and triages web form submissions. */
     public Messages $messages;
+    /** A form's responses: typed answers, summaries, exports. */
+    public Submissions $submissions;
     /** Manages the spam filters applied to submissions. */
     public MessageFilters $messageFilters;
     /** Reads inbound email received by Posta. */
@@ -153,6 +156,7 @@ class PostaClient
         $this->analytics = new Analytics($this->http);
         $this->forms = new Forms($this->http);
         $this->messages = new Messages($this->http);
+        $this->submissions = new Submissions($this->http);
         $this->messageFilters = new MessageFilters($this->http);
         $this->inbound = new Inbound($this->http);
         $this->apiKeys = new ApiKeys($this->http);

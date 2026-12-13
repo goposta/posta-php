@@ -23,7 +23,12 @@ class Templates
     /**
      * Add a template. Content is added afterwards as a version.
      *
-     * @param array{name: string, description?: string, default_language?: string, sample_data?: string} $request
+     * `name` is the template's identifier, like "welcome-email": lowercase
+     * letters, digits and hyphens, at most 63 characters. It is what a send
+     * passes as `template`. `display_name` is its label. Pass either; the
+     * other is derived.
+     *
+     * @param array{name?: string, display_name?: string, description?: string, default_language?: string, sample_data?: string} $request
      * @return array<string, mixed>
      * @throws PostaException
      */
@@ -58,7 +63,10 @@ class Templates
     /**
      * Change a template's metadata.
      *
-     * @param array{name?: string, description?: string, default_language?: string, sample_data?: string} $request
+     * Changing `name` breaks callers that send by the old one; change
+     * `display_name` to relabel it.
+     *
+     * @param array{name?: string, display_name?: string, description?: string, default_language?: string, sample_data?: string} $request
      * @return array<string, mixed>
      * @throws PostaException
      */
@@ -127,13 +135,35 @@ class Templates
     /**
      * Create a template from a raw HTML document.
      *
-     * @param array{name: string, html: string, description?: string, subject_template?: string, language?: string} $request
+     * The document is uploaded as a file, at most 2 MB. Its `<style>` blocks
+     * become a stylesheet and its body the template's content. Every other
+     * key overrides a default: `name` and `display_name` default to the file
+     * name, `subject` to the document's `<title>`, `language` to the
+     * workspace's default language, and `description` to "Imported from
+     * <file>". `subject_template` is accepted as an alias for `subject`.
+     *
+     * @param array{html: string, name?: string, display_name?: string, subject?: string, subject_template?: string, language?: string, description?: string} $request
      * @return array<string, mixed>
      * @throws PostaException
      */
     public function importHtml(array $request): array
     {
-        return $this->http->post(Http::WS . '/templates/import-html', $request);
+        $request['subject'] ??= $request['subject_template'] ?? null;
+        $fields = [];
+        foreach (['name', 'display_name', 'subject', 'language', 'description'] as $key) {
+            if (isset($request[$key]) && $request[$key] !== '') {
+                $fields[$key] = (string) $request[$key];
+            }
+        }
+        $stem = str_replace(['"', "\r", "\n", '/', '\\'], '', $fields['name'] ?? $fields['display_name'] ?? '');
+
+        return $this->http->upload(
+            Http::WS . '/templates/import-html',
+            ($stem !== '' ? $stem : 'template') . '.html',
+            $request['html'],
+            'file',
+            $fields
+        ) ?? [];
     }
 
     /**

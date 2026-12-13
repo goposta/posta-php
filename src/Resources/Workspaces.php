@@ -23,10 +23,14 @@ class Workspaces
     /**
      * Add a workspace, owned by the caller.
      *
+     * `name` is the workspace's identifier, like "acme": lowercase letters,
+     * digits and hyphens, at most 63 characters, unique on the platform.
+     * `display_name` is its label. Pass either; the other is derived.
+     *
      * `seed_defaults` fills the new workspace with a starter set of languages
      * and templates.
      *
-     * @param array{name: string, slug?: string, description?: string, default_language?: string, seed_defaults?: bool} $request
+     * @param array{name?: string, display_name?: string, description?: string, default_language?: string, seed_defaults?: bool} $request
      * @return array<string, mixed>
      * @throws PostaException
      */
@@ -60,7 +64,10 @@ class Workspaces
     /**
      * Change the active workspace.
      *
-     * @param array{name?: string, description?: string, default_language?: string} $request
+     * Rename it with `display_name`. Its `name` cannot change: the server
+     * accepts `name` only when it is the current one.
+     *
+     * @param array{display_name?: string, description?: string, default_language?: string} $request
      * @return array<string, mixed>
      * @throws PostaException
      */
